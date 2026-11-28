@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Invoicy — Invoice Generator</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:'Segoe UI',system-ui,sans-serif}
+body{min-height:100vh;background:#f1f5f9;padding:28px 16px;color:#0f172a}
+.wrap{max-width:860px;margin:0 auto;display:grid;grid-template-columns:340px 1fr;gap:22px}
+h1{font-size:1.4rem;margin-bottom:14px}
+.panel{background:#fff;border-radius:16px;padding:20px;box-shadow:0 4px 14px rgba(15,23,42,.07)}
+.panel label{display:block;font-size:.72rem;font-weight:700;color:#64748b;margin:12px 0 4px;text-transform:uppercase}
+.panel input{width:100%;padding:10px 12px;border:1px solid #e2e8f0;border-radius:9px;font-size:.9rem;outline:none}
+.panel input:focus{border-color:#2563eb}
+.itemrow{display:grid;grid-template-columns:2fr 1fr 1fr;gap:8px;margin-bottom:8px}
+button.add{width:100%;margin-top:10px;padding:11px;border:1.5px dashed #cbd5e1;background:#fff;border-radius:10px;color:#2563eb;font-weight:700;cursor:pointer}
+button.print{width:100%;margin-top:14px;padding:13px;border:none;border-radius:10px;background:#2563eb;color:#fff;font-weight:700;cursor:pointer;font-size:.95rem}
+.invoice{background:#fff;border-radius:16px;padding:36px;box-shadow:0 4px 14px rgba(15,23,42,.07);min-height:600px}
+.inv-head{display:flex;justify-content:space-between;margin-bottom:30px}
+.inv-head h2{font-size:1.6rem;color:#2563eb}
+.inv-head .num{text-align:right;color:#64748b;font-size:.85rem}
+.inv-from{margin-bottom:24px;font-size:.9rem}
+.inv-from .to{color:#64748b;font-size:.75rem;text-transform:uppercase;margin-bottom:4px}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+th{text-align:left;padding:10px;background:#f8fafc;color:#64748b;font-size:.72rem;text-transform:uppercase;letter-spacing:.05em}
+td{padding:11px 10px;border-bottom:1px solid #f1f5f9}
+td.r,th.r{text-align:right}
+.totals{margin-top:18px;margin-left:auto;width:240px}
+.totals .row{display:flex;justify-content:space-between;padding:7px 10px;font-size:.9rem}
+.totals .grand{font-size:1.15rem;font-weight:800;background:#eff6ff;border-radius:10px;color:#1d4ed8}
+@media(max-width:760px){.wrap{grid-template-columns:1fr}}
+@media print{.panel,button.print{display:none}.invoice{box-shadow:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div>
+<h1>🧾 Invoicy</h1>
+<div class="panel">
+<label>Your name / company</label><input id="from" value="Marwan Emad — Web Development" oninput="render()">
+<label>Client name</label><input id="client" value="Client Name" oninput="render()">
+<label>Invoice #</label><input id="num" value="INV-001" oninput="render()">
+<label>Date</label><input id="date" type="date" oninput="render()">
+<label>Items</label>
+<div id="items"></div>
+<button class="add" onclick="addItem()">+ Add item</button>
+<button class="print" onclick="window.print()">🖨 Print / Save PDF</button>
+</div>
+</div>
+<div class="invoice" id="inv"></div>
+</div>
+<script>
+let items=[{d:'Website design & development',q:1,p:80}];
+document.getElementById('date').valueAsDate=new Date();
+function addItem(){items.push({d:'',q:1,p:0});edit()}
+function rm(i){items.splice(i,1);edit();render()}
+function edit(){
+document.getElementById('items').innerHTML=items.map((it,i)=>
+`<div class="itemrow"><input placeholder="Description" value="${it.d}" oninput="items[${i}].d=this.value;render()">
+<input type="number" min="1" value="${it.q}" oninput="items[${i}].q=+this.value;render()">
+<input type="number" min="0" step="0.01" value="${it.p}" oninput="items[${i}].p=+this.value;render()"></div>`).join('');
+}
+function money(n){return '$'+n.toLocaleString('en-US',{minimumFractionDigits:2})}
+function render(){
+const sub=items.reduce((s,i)=>s+i.q*i.p,0);
+const tax=sub*.14,total=sub+tax;
+document.getElementById('inv').innerHTML=`
+<div class="inv-head"><h2>INVOICE</h2><div class="num"><strong>${document.getElementById('num').value}</strong><br>${document.getElementById('date').value}</div></div>
+<div class="inv-from"><div class="to">From</div><strong></strong><div class="to" style="margin-top:14px">Bill to</div><span id="cname"></span></div>
+<table><thead><tr><th>Description</th><th class="r">Qty</th><th class="r">Price</th><th class="r">Amount</th></tr></thead>
+<tbody>${items.filter(i=>i.d).map(i=>`<tr><td></td><td class="r">${i.q}</td><td class="r">${money(i.p)}</td><td class="r">${money(i.q*i.p)}</td></tr>`).join('')}</tbody></table>
+<div class="totals"><div class="row"><span>Subtotal</span><span>${money(sub)}</span></div>
+<div class="row"><span>VAT (14%)</span><span>${money(tax)}</span></div>
+<div class="row grand"><span>Total</span><span>${money(total)}</span></div></div>`;
+const rows=document.querySelectorAll('#inv tbody tr');
+items.filter(i=>i.d).forEach((it,n)=>rows[n].firstChild.textContent=it.d);
+document.querySelector('#inv .inv-from strong').textContent=document.getElementById('from').value;
+document.getElementById('cname').textContent=document.getElementById('client').value;
+}
+edit();render();
+</script>
+</body>
+</html>
